@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Logout - Folder Service</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      width: 360px;
+      text-align: center;
+    }
+    h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+      font-size: 24px;
+      color: #333;
+    }
+    p {
+      margin-bottom: 20px;
+      color: #555;
+      font-size: 15px;
+    }
+    button, a.btn {
+      display: block;
+      margin-top: 12px;
+      width: 100%;
+      padding: 12px;
+      background: #0078d7;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      text-align: center;
+    }
+    button:hover, a.btn:hover {
+      background: #005fa3;
+    }
+    .oidc-btn {
+      background: #28a745;
+    }
+    .oidc-btn:hover {
+      background: #218838;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>👋 Logged Out</h2>
+    <p>You have been logged out of this app.</p>
+
+    <!-- Local login again -->
+    <a href="{{ url_for('auth.login') }}" class="btn">🔐 Log In Again</a>
+
+    <!-- OIDC logout option -->
+    {% if oidc_logout_url %}
+      <a href="{{ oidc_logout_url }}" class="btn oidc-btn">
+        🌐 Log Out Everywhere (Authentik SSO)
+      </a>
+    {% endif %}
+  </div>
+</body>
+</html>

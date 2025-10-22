@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Mounted Storages</h2>
+
+  <!-- Add new mount -->
+  <form method="POST" style="margin-bottom:20px;">
+    <div class="field">
+      <label>Name</label>
+      <input type="text" name="name" required>
+    </div>
+    <div class="field">
+      <label>Host Path</label>
+      <div style="display:flex; gap:10px;">
+        <input type="text" id="host_path" name="host_path" required>
+        <button type="button" onclick="openBrowser()">Browse</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Relative Path (optional)</label>
+      <input type="text" name="rel_path">
+    </div>
+    <button type="submit">Add Mount</button>
+  </form>
+
+  <!-- Existing mounts -->
+  {% if mounts %}
+  <h3>Configured Mount Points</h3>
+  <table border="1" cellpadding="8" cellspacing="0" width="100%">
+    <tr>
+      <th>Name</th>
+      <th>Host Path</th>
+      <th>Relative Path</th>
+      <th>Created By</th>
+      <th>Created At</th>
+      <th>Actions</th>
+    </tr>
+    {% for m in mounts %}
+    <tr>
+      <td>{{ m.name }}</td>
+      <td>{{ m.host_path }}</td>
+      <td>{{ m.rel_path or "—" }}</td>
+      <td>{{ m.created_by or "system" }}</td>
+      <td>{{ m.created_at }}</td>
+      <td>
+        <a href="{{ url_for('admin.edit_permissions', mount_id=m.id) }}" class="btn">Manage Permissions</a>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No mount points configured yet.</p>
+  {% endif %}
+</div>
+
+<!-- File browser modal -->
+<div id="browserModal" style="display:none; position:fixed; top:10%; left:20%; width:60%; height:70%; background:#fff; border:1px solid #ccc; padding:15px; overflow:auto; box-shadow:0 0 10px rgba(0,0,0,.4);">
+  <h3>Pick a folder</h3>
+  <div id="browser"></div>
+  <button onclick="closeBrowser()">Close</button>
+</div>
+
+<script>
+function openBrowser(path="/") {
+  fetch(`/admin/browse?path=${encodeURIComponent(path)}`)
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+      let html = `<p><b>Current:</b> ${data.cwd}</p><ul>`;
+      if (data.cwd !== "/") {
+        let parent = data.cwd.substring(0, data.cwd.lastIndexOf("/")) || "/";
+        html += `<li><a href="#" onclick="openBrowser('${parent}')">[..]</a></li>`;
+      }
+      data.entries.forEach(e => {
+        if (e.is_dir) {
+          html += `<li>[DIR] <a href="#" onclick="openBrowser('${e.path}')">${e.name}</a></li>`;
+        } else {
+          html += `<li>${e.name}</li>`;
+        }
+      });
+      html += `</ul><button onclick="selectPath('${data.cwd}')">Select this folder</button>`;
+      document.getElementById("browser").innerHTML = html;
+      document.getElementById("browserModal").style.display = "block";
+    });
+}
+
+function closeBrowser() {
+  document.getElementById("browserModal").style.display = "none";
+}
+
+function selectPath(path) {
+  document.getElementById("host_path").value = path;
+  closeBrowser();
+}
+</script>
+{% endblock %}

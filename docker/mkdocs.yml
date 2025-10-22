@@ -1,0 +1,7 @@
+site_name: FileHub Documentation
+theme:
+  name: material
+nav:
+  - Home: index.md
+  - Getting Started: getting-started.md
+  - Configuration: config.md

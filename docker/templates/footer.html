@@ -1,0 +1,22 @@
+<footer class="footer">
+  <div class="footer-content">
+    <p class="footer-intro">
+      We are a team of passionate people whose goal is to improve everyone's life.<br>
+      Our services are designed for small to medium size companies.
+    </p>
+
+    <p class="footer-support">
+      <strong>Support &amp; Bug Reports:</strong>
+      <a href="mailto:patrick-lacasse@outlook.com">patrick-lacasse@outlook.com</a>
+    </p>
+
+    <p class="footer-legal">
+      © 2025 <strong>patserver.com</strong> and all its subdomains. All rights reserved.<br>
+      If you are contacted by an admin, please ensure they are part of my team 
+      (currently one employee: <strong>Patrick</strong>).
+    </p>
+  </div>
+
+  <!-- Footer-specific stylesheet with cache busting -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}?v={{ config.VERSION }}">
+</footer>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Permissions for {{ mount.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Manage Permissions: {{ mount.name }}</h2>
+
+  <!-- Add / Update -->
+  <h3>Add / Update Permission</h3>
+  <form method="POST" action="{{ url_for('mounts.manage_permissions', mount_id=mount.id) }}">
+    <input type="hidden" name="subpath" value="{{ request.args.get('subpath','') }}">
+    
+    <label>User or Group</label>
+    <select name="subject" required>
+      <optgroup label="Users">
+        {% for u in users %}
+          <option value="user:{{ u.id }}">👤 {{ u.username }} (ID={{ u.id }})</option>
+        {% endfor %}
+      </optgroup>
+      <optgroup label="Groups">
+        {% for g in groups %}
+          <option value="group:{{ g.id }}">👥 {{ g.name }} (ID={{ g.id }})</option>
+        {% endfor %}
+      </optgroup>
+    </select>
+
+    <label>Permissions</label><br>
+    <label><input type="checkbox" name="perms" value="1"> Read</label>
+    <label><input type="checkbox" name="perms" value="2"> Write</label>
+    <label><input type="checkbox" name="perms" value="4"> Delete</label>
+    <label><input type="checkbox" name="perms" value="8"> Admin</label>
+
+    <br><br>
+    <button type="submit">Save</button>
+  </form>
+
+  <hr>
+
+  <!-- Current permissions -->
+  <h3>Current Permissions</h3>
+  <table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <tr>
+      <th>Subject</th>
+      <th>Type</th>
+      <th>Permissions</th>
+      <th>Actions</th>
+    </tr>
+    {% for p in perms %}
+    <tr>
+      <td>
+        {% if p.subject_type == "user" %}
+          👤 {{ users_map.get(p.subject_id, "User #" ~ p.subject_id) }}
+        {% else %}
+          👥 {{ groups_map.get(p.subject_id, "Group #" ~ p.subject_id) }}
+        {% endif %}
+      </td>
+      <td>{{ p.subject_type|capitalize }}</td>
+      <td>{{ p.labels }}</td>
+      <td>
+        <form method="POST" 
+              action="{{ url_for('mounts.manage_permissions', mount_id=mount.id) }}" 
+              style="display:inline;">
+          <input type="hidden" name="delete_id" value="{{ p.id }}">
+          <button type="submit" onclick="return confirm('Delete this permission?')">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <p><a href="{{ url_for('mounts.browse_mount', mount_id=mount.id) }}">← Back to Mount</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Browse {{ mount.name }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>📂 Browsing: {{ mount.name }}</h2>
+  <p class="path">Path: /{{ subpath or "" }}</p>
+
+  <!-- ✅ Storage Stats -->
+  <div id="storage-stats-{{ mount.id }}" class="storage-stats">
+    <p><em>Loading storage stats...</em></p>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+      fetch(`/mounts/{{ mount.id }}/stats`)
+        .then(r => r.json())
+        .then(data => {
+          const el = document.getElementById("storage-stats-{{ mount.id }}");
+          if (data.error) {
+            el.innerHTML = `<p class="text-danger">⚠️ ${data.error}</p>`;
+            return;
+          }
+
+          const totalGB = (data.total_size / (1024**3)).toFixed(2);
+          const usedGB = (data.used_size / (1024**3)).toFixed(2);
+          const freeGB = (data.free_size / (1024**3)).toFixed(2);
+
+          const usagePct = data.total_size > 0 ? ((data.used_size / data.total_size) * 100).toFixed(1) : 0;
+          const freePct = (100 - usagePct).toFixed(1);
+
+          // ⚠️ Warning banner if usage >= 75%
+          let warningBanner = "";
+          if (usagePct >= 75) {
+            warningBanner = `
+              <div class="alert alert-warning" style="margin: 10px 0; padding: 10px; border: 1px solid #f1c40f; background: #fff3cd; color: #856404; border-radius: 6px;">
+                ⚠️ Warning: Storage is ${usagePct}% full. Only ${freeGB} GB (${freePct}%) free left.  
+                You may want to review and clean up some files.
+              </div>
+            `;
+          }
+
+          el.innerHTML = `
+            ${warningBanner}
+            <p>
+              <strong>Total:</strong> ${totalGB} GB<br>
+              <strong>Used:</strong> ${usedGB} GB (${usagePct}%)<br>
+              <strong>Free:</strong> ${freeGB} GB (${freePct}%)
+            </p>
+            <div class="progress" style="height: 18px; margin-bottom: 10px;">
+              <div class="progress-bar
+                ${usagePct < 70 ? "bg-success" : (usagePct < 90 ? "bg-warning" : "bg-danger")}"
+                role="progressbar"
+                style="width: ${usagePct}%;">
+                ${usagePct}%
+              </div>
+            </div>
+          `;
+        })
+        .catch(err => {
+          document.getElementById("storage-stats-{{ mount.id }}").innerHTML =
+            `<p class="text-danger">⚠️ Failed to load stats</p>`;
+          console.error("Stats fetch error:", err);
+        });
+    });
+  </script>
+
+  <!-- Breadcrumbs -->
+  <nav class="breadcrumbs">
+    <a href="{{ url_for('mounts.browse_mount', mount_id=mount.id) }}">🏠 Root</a>
+    {% if subpath %}
+      {% set parts = subpath.split('/') %}
+      {% for i in range(parts|length) %}
+        /
+        <a href="{{ url_for('mounts.browse_mount', mount_id=mount.id, subpath='/'.join(parts[:i+1])) }}">
+          {{ parts[i] }}
+        </a>
+      {% endfor %}
+    {% endif %}
+  </nav>
+
+  <!-- Back button (browser history) -->
+  {% if subpath %}
+    <p><a href="javascript:history.back()" class="btn btn-secondary">⬅ Back</a></p>
+  {% endif %}
+
+  <!-- Bulk Delete Form -->
+  <form method="POST" action="{{ url_for('mounts.bulk_delete', mount_id=mount.id) }}">
+    <input type="hidden" name="subpath" value="{{ subpath|default('', true) }}">
+
+    <table class="file-table">
+      <thead>
+        <tr>
+          <th>
+            <input type="checkbox" onclick="document.querySelectorAll('input[name=selected]').forEach(cb=>cb.checked=this.checked)">
+          </th>
+          <th>Name</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for e in entries %}
+        <tr>
+          <td><input type="checkbox" name="selected" value="{{ e.rel_path }}"></td>
+          <td>
+            {% if e.is_dir %}
+              📁 <a href="{{ url_for('mounts.browse_mount', mount_id=mount.id, subpath=e.rel_path) }}">{{ e.name }}</a>
+            {% else %}
+              📄 <span>{{ e.name }}</span>
+            {% endif %}
+          </td>
+          <td>{{ "Directory" if e.is_dir else "File" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="actions">
+      <button type="submit" class="btn btn-danger">🗑 Delete Selected</button>
+    </div>
+  </form>
+
+  <hr>
+
+  <!-- Create new file/folder -->
+  <form method="POST" action="{{ url_for('mounts.create_file_or_folder', mount_id=mount.id, subpath=subpath) }}" class="create-form">
+    <input type="text" name="name" placeholder="New name" required>
+    <select name="type">
+      <option value="file">File</option>
+      <option value="folder">Folder</option>
+    </select>
+    <button type="submit" class="btn btn-primary">➕ Create</button>
+  </form>
+</div>
+{% endblock %}

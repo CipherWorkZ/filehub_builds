@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+  <!-- Header Card -->
+  <div class="card welcome-card">
+    <h1 class="title">👋 Welcome, {{ username }}!</h1>
+    <p class="subtitle">
+      {% if is_admin %}
+        <span class="badge badge-admin">Administrator</span>
+      {% else %}
+        <span class="badge badge-user">User</span>
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- Mount Points -->
+  <div class="card mounts-card">
+    <h2 class="section-title">📂 Your Mount Points</h2>
+
+    {% if mounts %}
+      <div class="mount-grid">
+        {% for m in mounts %}
+        <div class="mount-item" id="mount-{{ m.id }}">
+          <h3>{{ m.name }}</h3>
+          <p>
+            <code>{{ m.host_path }}</code>
+            {% if m.rel_path %}<br><small>→ {{ m.rel_path }}</small>{% endif %}
+          </p>
+
+          <!-- Storage stats placeholder -->
+          <div class="storage-stats">
+            <p><em>Loading storage stats...</em></p>
+          </div>
+
+          <a href="{{ url_for('mounts.browse_mount', mount_id=m.id) }}" class="btn btn-primary">
+            🔍 Browse
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty">No mount points assigned.</p>
+    {% endif %}
+  </div>
+
+  {% if is_admin %}
+  <div class="card admin-card">
+    <h2 class="section-title">⚙️ Admin Tools</h2>
+    <div class="btn-group">
+      <a href="{{ url_for('admin.settings') }}" class="btn btn-secondary">Settings</a>
+      <a href="{{ url_for('admin.mounts') }}" class="btn btn-secondary">Manage Mounts</a>
+      <a href="/admin/users" class="btn btn-secondary">Users</a>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- JavaScript to fetch stats async -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const mounts = {{ mounts|tojson }};  // list of mounts from Flask
+
+  mounts.forEach(m => {
+    fetch(`/api/mounts/${m.id}/stats`)
+      .then(res => res.json())
+      .then(data => {
+        const container = document.querySelector(`#mount-${m.id} .storage-stats`);
+        if (!data || data.error) {
+          container.innerHTML = `<p style="color:red">⚠️ ${data?.error || "Failed to load stats"}</p>`;
+          return;
+        }
+
+        const total = (data.total_size / (1024**3)).toFixed(2);
+        const used = (data.used_size / (1024**3)).toFixed(2);
+        const free = (data.free_size / (1024**3)).toFixed(2);
+        const pct = data.total_size > 0 ? (data.used_size / data.total_size * 100).toFixed(1) : 0;
+
+        container.innerHTML = `
+          <p>
+            <strong>Total:</strong> ${total} GB<br>
+            <strong>Used:</strong> ${used} GB<br>
+            <strong>Free:</strong> ${free} GB
+          </p>
+          <div class="progress" style="height: 18px; margin-bottom: 10px;">
+            <div class="progress-bar ${pct < 70 ? 'bg-success' : pct < 90 ? 'bg-warning' : 'bg-danger'}"
+                 role="progressbar" style="width: ${pct}%;">
+              ${pct}%
+            </div>
+          </div>
+        `;
+      })
+      .catch(err => {
+        console.error("Error loading stats:", err);
+      });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}My Mounts{% endblock %}
+
+{% block content %}
+  <div class="card">
+    <h2>Your Mount Points</h2>
+    {% if mounts %}
+      <ul>
+        {% for m in mounts %}
+          <li>
+            <a href="{{ url_for('mounts.browse_mount', mount_id=m.id) }}">
+              {{ m.name }} ({{ m.host_path }})
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No accessible mount points.</p>
+    {% endif %}
+  </div>
+{% endblock %}

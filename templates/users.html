@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}User & Group Management{% endblock %}
+
+{% block content %}
+
+<div class="container my-4">
+  <h2 class="mb-4">👥 User & Group Management</h2>
+
+  <!-- Alerts -->
+  <div id="alert-box"></div>
+
+  <div class="row g-4">
+    <!-- ================= USERS ================= -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary text-white fw-bold">
+          ➕ Add New User
+        </div>
+        <div class="card-body">
+          <form id="add-user-form" class="row g-3">
+            <div class="col-md-6">
+              <label for="username" class="form-label">Username</label>
+              <input class="form-control" id="username" name="username" required>
+            </div>
+            <div class="col-md-6">
+              <label for="email" class="form-label">Email</label>
+              <input class="form-control" id="email" name="email" type="email" required>
+            </div>
+            <div class="col-md-6">
+              <label for="password" class="form-label">Password</label>
+              <input class="form-control" id="password" name="password" type="password" required>
+            </div>
+            <div class="col-md-6 d-flex align-items-center">
+              <input class="form-check-input me-2" type="checkbox" id="is_admin" name="is_admin">
+              <label class="form-check-label" for="is_admin">Grant Admin rights</label>
+            </div>
+            <div class="col-12 text-end">
+              <button class="btn btn-success">Create User</button>
+            </div>
+          </form>
+        </div>
+        <div class="card-body p-0 table-responsive">
+          <table class="table table-hover table-striped align-middle mb-0" id="users-table">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Admin</th>
+                <th>Active</th>
+                <th>Created</th>
+                <th>Updated</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody><!-- Populated by JS --></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= GROUPS ================= -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm h-100">
+        <div class="card-header bg-primary text-white fw-bold">
+          ➕ Add New Group
+        </div>
+        <div class="card-body">
+          <form id="add-group-form" class="row g-3">
+            <div class="col-md-8">
+              <label for="group-name" class="form-label">Group Name</label>
+              <input class="form-control" id="group-name" name="name" required>
+            </div>
+            <div class="col-md-4 text-end align-self-end">
+              <button class="btn btn-success">Create Group</button>
+            </div>
+          </form>
+        </div>
+        <div class="card-body p-0 table-responsive">
+          <table class="table table-hover table-striped align-middle mb-0" id="groups-table">
+            <thead class="table-light">
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Created</th>
+                <th>Users</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody><!-- Populated by JS --></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== USER EDIT MODAL ========== -->
+<div class="modal fade" id="editUserModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form id="edit-user-form" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">✏️ Edit User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-user-id">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input class="form-control" id="edit-username" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input class="form-control" id="edit-email" type="email" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">New Password (leave blank to keep)</label>
+          <input class="form-control" id="edit-password" type="password">
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="edit-is-admin">
+          <label class="form-check-label" for="edit-is-admin">Admin</label>
+        </div>
+        <div class="form-check mb-2">
+          <input class="form-check-input" type="checkbox" id="edit-is-active">
+          <label class="form-check-label" for="edit-is-active">Active</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========== GROUP USERS MODAL ========== -->
+<div class="modal fade" id="groupUsersModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="groupUsersTitle">👥 Manage Group</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <ul class="list-group mb-3" id="groupUsersList"></ul>
+        <div class="input-group">
+          <input class="form-control" id="add-user-to-group-id" placeholder="Enter User ID">
+          <button class="btn btn-success" id="addUserToGroupBtn">Add User</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showAlert(msg, type="info") {
+  const box = document.getElementById("alert-box");
+  box.innerHTML = `
+    <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+      ${msg}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>`;
+}
+
+// ================= USERS =================
+async function fetchUsers() {
+  let res = await fetch("/admin/api/users", { credentials: "include" });
+  if (!res.ok) return showAlert("❌ Failed to fetch users", "danger");
+  let users = await res.json();
+  let tbody = document.querySelector("#users-table tbody");
+  tbody.innerHTML = "";
+  users.forEach(u => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${u.id}</td>
+        <td>${u.username}</td>
+        <td>${u.email || "—"}</td>
+        <td>${u.is_admin ? '<span class="badge bg-primary">Admin</span>' : '<span class="badge bg-secondary">User</span>'}</td>
+        <td>${u.is_active ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>'}</td>
+        <td>${u.created_at || "—"}</td>
+        <td>${u.updated_at || "—"}</td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-warning me-1 edit-user" data-id="${u.id}">✏️ Edit</button>
+          <button class="btn btn-sm btn-outline-danger delete-user" data-id="${u.id}">🗑️ Delete</button>
+        </td>
+      </tr>`);
+  });
+  tbody.querySelectorAll(".edit-user").forEach(b => b.addEventListener("click", () => openEditUser(b.dataset.id)));
+  tbody.querySelectorAll(".delete-user").forEach(b => b.addEventListener("click", () => deleteUser(b.dataset.id)));
+}
+
+async function openEditUser(id) {
+  let res = await fetch(`/admin/api/users/${id}`, { credentials: "include" });
+  if (!res.ok) return showAlert("❌ Failed to load user", "danger");
+  let u = await res.json();
+  document.getElementById("edit-user-id").value = u.id;
+  document.getElementById("edit-username").value = u.username;
+  document.getElementById("edit-email").value = u.email;
+  document.getElementById("edit-password").value = "";
+  document.getElementById("edit-is-admin").checked = !!u.is_admin;
+  document.getElementById("edit-is-active").checked = !!u.is_active;
+  new bootstrap.Modal(document.getElementById("editUserModal")).show();
+}
+
+document.getElementById("edit-user-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  let id = document.getElementById("edit-user-id").value;
+  let payload = {
+    username: document.getElementById("edit-username").value,
+    email: document.getElementById("edit-email").value,
+    is_admin: document.getElementById("edit-is-admin").checked,
+    is_active: document.getElementById("edit-is-active").checked
+  };
+  let pw = document.getElementById("edit-password").value;
+  if (pw) payload.password = pw;
+
+  let res = await fetch(`/admin/api/users/${id}`, {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    credentials: "include",
+    body: JSON.stringify(payload)
+  });
+  if (res.ok) {
+    showAlert("✅ User updated", "success");
+    bootstrap.Modal.getInstance(document.getElementById("editUserModal")).hide();
+    fetchUsers();
+  } else showAlert("❌ Failed to update user", "danger");
+});
+
+async function deleteUser(id) {
+  if (!confirm("Delete this user?")) return;
+  let res = await fetch(`/admin/api/users/${id}`, { method: "DELETE", credentials: "include" });
+  if (res.ok) {
+    showAlert("🗑️ User deleted", "warning");
+    fetchUsers();
+  } else showAlert("❌ Failed to delete", "danger");
+}
+
+// ================= GROUPS =================
+let currentGroupId = null;
+
+async function fetchGroups() {
+  let res = await fetch("/admin/api/groups", { credentials: "include" });
+  if (!res.ok) return showAlert("❌ Failed to fetch groups", "danger");
+  let groups = await res.json();
+  let tbody = document.querySelector("#groups-table tbody");
+  tbody.innerHTML = "";
+  groups.forEach(g => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${g.id}</td>
+        <td>${g.name}</td>
+        <td>${g.created_at || "—"}</td>
+        <td><button class="btn btn-sm btn-outline-info manage-group" data-id="${g.id}" data-name="${g.name}">👥 Manage</button></td>
+        <td class="text-end">
+          <button class="btn btn-sm btn-outline-danger delete-group" data-id="${g.id}">🗑️ Delete</button>
+        </td>
+      </tr>`);
+  });
+  tbody.querySelectorAll(".delete-group").forEach(b => b.addEventListener("click", () => deleteGroup(b.dataset.id)));
+  tbody.querySelectorAll(".manage-group").forEach(b => b.addEventListener("click", () => openGroupUsers(b.dataset.id, b.dataset.name)));
+}
+
+async function openGroupUsers(id, name) {
+  currentGroupId = id;
+  document.getElementById("groupUsersTitle").innerText = `Members of ${name}`;
+  refreshGroupUsers();
+  new bootstrap.Modal(document.getElementById("groupUsersModal")).show();
+}
+
+async function refreshGroupUsers() {
+  let res = await fetch(`/admin/api/groups/${currentGroupId}/users`, { credentials: "include" });
+  if (!res.ok) return showAlert("❌ Failed to fetch group users", "danger");
+  let users = await res.json();
+  let list = document.getElementById("groupUsersList");
+  list.innerHTML = "";
+  users.forEach(u => {
+    list.insertAdjacentHTML("beforeend", `
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        ${u.username} (${u.email || "—"})
+        <button class="btn btn-sm btn-outline-danger remove-user" data-id="${u.id}">Remove</button>
+      </li>`);
+  });
+  list.querySelectorAll(".remove-user").forEach(b => b.addEventListener("click", () => removeUserFromGroup(b.dataset.id)));
+}
+
+document.getElementById("addUserToGroupBtn").addEventListener("click", async () => {
+  let uid = document.getElementById("add-user-to-group-id").value;
+  if (!uid) return;
+  let res = await fetch(`/admin/api/groups/${currentGroupId}/users/${uid}`, { method: "POST", credentials: "include" });
+  if (res.ok) {
+    document.getElementById("add-user-to-group-id").value = "";
+    refreshGroupUsers();
+  } else showAlert("❌ Failed to add user", "danger");
+});
+
+async function removeUserFromGroup(uid) {
+  let res = await fetch(`/admin/api/groups/${currentGroupId}/users/${uid}`, { method: "DELETE", credentials: "include" });
+  if (res.ok) refreshGroupUsers();
+  else showAlert("❌ Failed to remove user", "danger");
+}
+
+async function deleteGroup(id) {
+  if (!confirm("Delete this group?")) return;
+  let res = await fetch(`/admin/api/groups/${id}`, { method: "DELETE", credentials: "include" });
+  if (res.ok) {
+    showAlert("🗑️ Group deleted", "warning");
+    fetchGroups();
+  } else showAlert("❌ Failed to delete group", "danger");
+}
+
+// ================= INIT =================
+fetchUsers();
+fetchGroups();
+</script>
+
+{% endblock %}

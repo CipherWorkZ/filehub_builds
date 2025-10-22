@@ -1,0 +1,12 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Git repo
+.git
+.gitignore
+
+# Local files
+.env
+*.log
